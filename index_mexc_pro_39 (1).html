@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>BTC Trading PRO 3.9</title>
+<style>
+:root{color-scheme:dark;--bg:#090d14;--panel:#111925;--panel2:#172231;--line:#253347;--muted:#91a0b4;--text:#eef4fc;--green:#24d69a;--red:#ff6677;--amber:#f5b84b;--blue:#6ca9ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 14px calc(24px + env(safe-area-inset-bottom))}
+main{max-width:680px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;padding:18px 2px 14px}.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px}.coin{width:38px;height:38px;border-radius:12px;background:#f7931a22;color:#f7931a;display:grid;place-items:center;font-size:25px}.pill{font-size:11px;font-weight:800;letter-spacing:.04em;border:1px solid #6b5229;color:var(--amber);padding:6px 9px;border-radius:99px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;margin:10px 0}.muted{color:var(--muted)}.tiny{font-size:12px}.price{font-size:32px;font-weight:800;letter-spacing:-.04em;margin:7px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{background:var(--panel2);border-radius:13px;padding:12px}.metric strong{display:block;font-size:18px;margin-top:5px}.section{font-size:14px;font-weight:800;margin:20px 2px 9px;letter-spacing:.02em}
+button{font:inherit;color:inherit;border:0;cursor:pointer}.tabs{display:flex;gap:6px;overflow:auto;padding:2px 0 8px}.tabs button{background:var(--panel2);border:1px solid var(--line);padding:9px 13px;border-radius:10px;color:var(--muted);font-weight:700;white-space:nowrap}.tabs button.active{background:#1b3555;color:#cfe3ff;border-color:#3769a3}
+.chart{height:170px;background:linear-gradient(180deg,#172231,#101823);border-radius:12px;overflow:hidden;position:relative;display:grid;place-items:center}.chart svg{width:100%;height:100%}.chartnote{position:absolute;bottom:9px;left:11px;color:var(--muted);font-size:11px}
+.signalgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.signal{padding:14px;border:1px solid var(--line);background:var(--panel);border-radius:14px}.signal h3{margin:0 0 7px;font-size:14px}.signal .state{font-size:18px;font-weight:800;margin:7px 0}.long{color:var(--green)}.short{color:var(--red)}
+label{display:block;color:var(--muted);font-size:12px;margin:10px 0 6px}input,select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--text);font-size:16px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.btn{background:#214d7d;color:white;border-radius:11px;padding:11px 14px;font-weight:800}.btn:active{opacity:.8}.warning{border-left:3px solid var(--amber);padding:10px 12px;background:#2b2417;border-radius:8px;color:#f5d69c;font-size:12px;line-height:1.45}
+.footer{color:var(--muted);font-size:11px;text-align:center;padding:18px 8px 8px}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="brand"><div class="coin">₿</div><div>BTC TRADING<div class="muted tiny" style="font-weight:500">MEXC Futures · read only</div></div></div><div id="status" class="pill">DEMO REŽIM</div></header>
+<section class="card">
+ <div class="row"><span class="muted tiny">BTC / USDT · poslední cena</span><span class="muted tiny" id="updated">Zatím bez živých dat</span></div>
+ <div class="price" id="price">— USDT</div>
+ <div class="grid"><div class="metric"><span class="muted tiny">Změna 24 h</span><strong id="change">—</strong></div><div class="metric"><span class="muted tiny">Funding rate</span><strong id="funding">—</strong></div></div>
+ <div style="margin-top:12px" class="row"><span class="muted tiny">Zdroj: veřejné tržní API MEXC</span><button class="btn" id="refresh">Obnovit data</button></div>
+</section>
+<div class="section">ČASOVÉ RÁMCE</div>
+<nav class="tabs" id="tabs"><button data-tf="1M">1M</button><button data-tf="3M">3M</button><button data-tf="5M">5M</button><button data-tf="15M" class="active">15M</button><button data-tf="1H">1H</button><button data-tf="4H">4H</button><button data-tf="1D">1D</button></nav>
+<section class="card">
+ <div class="row"><b id="chartTitle">BTCUSDT · 15M</b><span class="muted tiny" id="candleTime">Uzavřené svíčky</span></div>
+ <div class="chart" style="margin-top:12px"><svg id="chart" viewBox="0 0 600 220" preserveAspectRatio="none"><text x="300" y="105" fill="#91a0b4" text-anchor="middle" font-size="16">Čekám na data MEXC</text></svg><div class="chartnote">Graf z uzavřených svíček</div></div>
+ <div class="grid" style="margin-top:12px"><div class="metric"><span class="muted tiny">Swing high</span><strong id="swingHigh">—</strong></div><div class="metric"><span class="muted tiny">Swing low</span><strong id="swingLow">—</strong></div></div>
+ <p class="muted tiny" id="structure" style="margin-bottom:0">Struktura trhu zatím nevyhodnocena.</p>
+</section>
+<div class="section">VÍCEČASOVÝ PŘEHLED</div>
+<section class="card">
+ <div class="grid">
+  <div class="metric"><span class="muted tiny">1D · širší kontext</span><strong id="trend1d">—</strong></div>
+  <div class="metric"><span class="muted tiny">4H · struktura</span><strong id="trend4h">—</strong></div>
+  <div class="metric"><span class="muted tiny">1H · trend</span><strong id="trend1h">—</strong></div>
+  <div class="metric"><span class="muted tiny">1H · swing high</span><strong id="level1hHigh">—</strong></div>
+  <div class="metric"><span class="muted tiny">1H · swing low</span><strong id="level1hLow">—</strong></div>
+ </div>
+ <p class="muted tiny" id="mtfNote" style="margin-bottom:0">1D je pouze širší kontext. Směr obchodů určuje shoda 4H + 1H; vstup potvrzuje 15M a 5M.</p>
+ <p class="muted tiny" id="refreshInfo" style="margin:8px 0 0">Automatická aktualizace: připravuji…</p>
+</section>
+<div class="section">KVALITA TRENDŮ A PODMÍNKY VSTUPU</div>
+<section class="card">
+ <div class="grid">
+  <div class="metric"><span class="muted tiny">1H · EMA 20 / 50 / 100</span><strong id="ema1h">—</strong></div>
+  <div class="metric"><span class="muted tiny">1H · RSI 14</span><strong id="rsi1h">—</strong></div>
+  <div class="metric"><span class="muted tiny">15M · ADX 14</span><strong id="adx15">—</strong></div>
+  <div class="metric"><span class="muted tiny">15M · ATR 14</span><strong id="atr15">—</strong></div>
+  <div class="metric"><span class="muted tiny">15M · objem vs. průměr</span><strong id="vol15">—</strong></div>
+  <div class="metric"><span class="muted tiny">15M · RSI 14</span><strong id="rsi15">—</strong></div>
+ </div>
+ <p class="muted tiny" id="qualityNote" style="margin:10px 0 0">Indikátory se vyhodnocují z uzavřených svíček. Nejsou samostatným obchodním signálem.</p>
+</section>
+
+<div class="section">SVÍČKOVÉ FORMACE A OBCHODNÍ PRAVIDLA</div>
+<section class="card">
+ <div class="grid">
+  <div class="metric"><span class="muted tiny">15M · poslední rozpoznaná formace</span><strong id="candlePattern">—</strong></div>
+  <div class="metric"><span class="muted tiny">Směr / význam</span><strong id="candleMeaning">—</strong></div>
+  <div class="metric"><span class="muted tiny">5M potvrzení</span><strong id="candleConfirm">—</strong></div>
+  <div class="metric"><span class="muted tiny">Kvalita kontextu</span><strong id="candleContext">—</strong></div>
+ </div>
+ <p class="muted tiny" id="candleRule" style="margin:10px 0 0">Formace se vyhodnocují pouze na uzavřených svíčkách. Samotný tvar svíčky není obchodní signál.</p>
+ <div id="candlePlaybook" class="muted tiny" style="margin-top:10px;line-height:1.55"></div>
+</section>
+<div class="section">KONTEXT TRHU A KVALITA SETUPU</div>
+<section class="card">
+ <div class="grid">
+  <div class="metric"><span class="muted tiny">15M · VWAP (24h rolling)</span><strong id="vwap15">—</strong></div>
+  <div class="metric"><span class="muted tiny">15M · likviditní sweep</span><strong id="sweep15">—</strong></div>
+  <div class="metric"><span class="muted tiny">1H · Fibonacci zóna 0.5–0.618</span><strong id="fib1h">—</strong></div>
+  <div class="metric"><span class="muted tiny">1H · nejbližší S/R</span><strong id="sr1h">—</strong></div>
+ </div>
+ <div style="margin-top:12px" class="metric">
+  <div class="row"><span class="muted tiny">LONG skóre</span><strong id="scoreLong">—/100</strong></div>
+  <div class="row"><span class="muted tiny">SHORT skóre</span><strong id="scoreShort">—/100</strong></div>
+  <p class="muted tiny" id="scoreNote" style="margin-bottom:0">Skóre je konfluence, ne samostatný signál.</p>
+ </div>
+ <p class="muted tiny" id="marketContext" style="margin-bottom:0">Čekám na kompletní data…</p>
+</section>
+<div class="section">PRO 3.9 · MARKET REGIME ENGINE</div>
+<section class="card">
+ <div class="grid">
+  <div class="metric"><span class="muted tiny">Režim trhu</span><strong id="regimeState">VYHODNOCUJI</strong></div>
+  <div class="metric"><span class="muted tiny">Kvalita dat</span><strong id="dataQuality">—</strong></div>
+  <div class="metric"><span class="muted tiny">Trendový engine</span><strong id="trendEngine">—</strong></div>
+  <div class="metric"><span class="muted tiny">Range engine</span><strong id="rangeEngine">—</strong></div>
+  <div class="metric"><span class="muted tiny">Breakout engine</span><strong id="breakoutEngine">—</strong></div>
+  <div class="metric"><span class="muted tiny">Doporučený režim</span><strong id="activeEngine">—</strong></div>
+ </div>
+ <p class="muted tiny" id="regimeReason" style="margin-bottom:0">Režim bude určen z uzavřených 4H/1H/15M svíček. Nejasný trh znamená NO TRADE.</p>
+</section>
+<div class="section">PRO 3.9 · TŘI SAMOSTATNÉ STRATEGIE</div>
+<div class="signalgrid">
+ <div class="signal"><h3 class="long">A · TREND LONG</h3><div class="state" id="trendLongState">ČEKÁ</div><div class="muted tiny" id="trendLongDetail">Trendová korekce a pokračování.</div></div>
+ <div class="signal"><h3 class="short">A · TREND SHORT</h3><div class="state" id="trendShortState">ČEKÁ</div><div class="muted tiny" id="trendShortDetail">Trendová korekce a pokračování.</div></div>
+ <div class="signal"><h3 class="short">B · RANGE</h3><div class="state" id="rangeState">ČEKÁ</div><div class="muted tiny" id="rangeDetail">Obchod pouze u okraje potvrzeného pásma.</div></div>
+ <div class="signal"><h3 class="long">C · BREAKOUT LONG</h3><div class="state" id="breakLongState">ČEKÁ</div><div class="muted tiny" id="breakLongDetail">Uzavřený průraz + objem + retest.</div></div>
+ <div class="signal"><h3 class="short">C · BREAKOUT SHORT</h3><div class="state" id="breakShortState">ČEKÁ</div><div class="muted tiny" id="breakShortDetail">Uzavřený průraz + objem + retest.</div></div>
+</div>
+<div class="warning" style="margin-top:10px">PRO 3.9 zatím zobrazuje živé režimy a kandidáty. Žádný nový režim není považován za ověřeně ziskový, dokud neprojde samostatným historickým testem a paper tradingem. Kandidát není pokyn k obchodu.</div>
+<div class="section">OBCHODNÍ SCÉNÁŘE · KOMPATIBILITA PRO 3.4</div>
+<div class="signalgrid">
+ <div class="signal"><h3 class="long">↗ LONG</h3><div class="state" id="longState">VYHODNOCUJI</div><div class="muted tiny" id="longDetail">Čekám na M15 průraz, M5 BOS/retest a finální potvrzení 3M/1M.</div></div>
+ <div class="signal"><h3 class="short">↘ SHORT</h3><div class="state" id="shortState">VYHODNOCUJI</div><div class="muted tiny" id="shortDetail">Čekám na M15 průraz, M5 BOS/retest a finální potvrzení 3M/1M.</div></div>
+</div>
+<div class="section">FINÁLNÍ NAČASOVÁNÍ VSTUPU · 3M + 1M</div>
+<section class="card">
+ <div class="grid">
+  <div class="metric"><span class="muted tiny">3M · mikrostruktura LONG</span><strong id="micro3Long">—</strong></div>
+  <div class="metric"><span class="muted tiny">1M · potvrzení LONG</span><strong id="micro1Long">—</strong></div>
+  <div class="metric"><span class="muted tiny">3M · mikrostruktura SHORT</span><strong id="micro3Short">—</strong></div>
+  <div class="metric"><span class="muted tiny">1M · potvrzení SHORT</span><strong id="micro1Short">—</strong></div>
+ </div>
+ <p class="muted tiny" id="microNote" style="margin-bottom:0">3M se skládá ze tří uzavřených 1M svíček. Mikro-potvrzení je dodatečný timing filtr, nikoli samostatný obchodní signál.</p>
+</section>
+<div class="section">PRO 3.9 · RISK ENGINE</div>
+<section class="card">
+ <div class="grid"><div><label for="equity">Kapitál účtu (USDT)</label><input id="equity" type="number" min="1" step="0.01" value="500"></div><div><label for="riskPct">Riziko účtu (%)</label><select id="riskPct"><option value="0.25">0,25 %</option><option value="0.3" selected>0,30 %</option><option value="0.5">0,50 %</option><option value="0.75">0,75 %</option><option value="1">1,00 %</option></select></div></div>
+ <div class="grid"><div><label for="side">Směr obchodu</label><select id="side"><option value="long">LONG</option><option value="short">SHORT</option></select></div><div><label for="entry">Vstupní cena</label><input id="entry" type="number" inputmode="decimal" placeholder="např. 90000"></div></div><div><label for="stop">Stop-loss</label><input id="stop" type="number" inputmode="decimal" placeholder="např. 89500"></div>
+ <div class="grid"><div><label for="feeRate">Round-trip poplatek (%)</label><input id="feeRate" type="number" min="0" step="0.001" value="0"></div><div><label for="slipRate">Celkový skluz (%)</label><input id="slipRate" type="number" min="0" step="0.001" value="0.02"></div></div>
+ <div class="grid"><div><label for="fundingRate">Funding za 8 h (%) – absolutní odhad</label><input id="fundingRate" type="number" min="0" step="0.001" value="0.01"></div><div><label for="holdingHours">Plánovaná doba držení (h)</label><input id="holdingHours" type="number" min="0" step="0.5" value="4"></div></div>
+ <div class="grid"><div><label for="leverage">Páka (margin)</label><select id="leverage"><option>3</option><option>5</option><option selected>10</option><option>20</option><option>30</option><option>50</option></select></div><div><label for="marginCap">Max. využití účtu jako margin (%)</label><input id="marginCap" type="number" min="1" max="100" step="1" value="80"></div></div>
+ <div class="metric"><span class="muted tiny">Denní limit ztráty (orientační; bez automatického blokování deníku)</span><strong>2 % počátečního kapitálu = 10 USDT</strong></div>
+ <div class="row" style="margin-top:14px"><b>Orientační výsledek</b><button class="btn" id="calculate">Spočítat</button></div>
+ <div class="grid" style="margin-top:12px"><div class="metric"><span class="muted tiny">Velikost pozice</span><strong id="qty">— BTC</strong></div><div class="metric"><span class="muted tiny">Margin odhad</span><strong id="margin">— USDT</strong></div><div class="metric"><span class="muted tiny">TP (1,5R / 2R)</span><strong id="takeProfit">—</strong></div><div class="metric"><span class="muted tiny">Nominální pozice</span><strong id="notional">—</strong></div></div>
+ <p class="muted tiny" id="calcNote">Výpočet zohledňuje odhad round-trip poplatků a skluzu. Funding a skutečné MEXC tier sazby je nutné ověřit zvlášť.</p>
+</section>
+<div class="section">PRO 3.9 · HISTORICKÁ LABORATOŘ TŘÍ REŽIMŮ</div>
+<section class="card">
+ <p class="muted tiny">Experimentální mechanický test tří samostatných modelů na stejných historických M15 datech. Trend: shoda uzavřených 4H + 1H a EMA20/50 korekce. Range: odmítnutí okraje předchozího 20svíčkového pásma pouze při RANGE režimu současně na uzavřeném 4H i 1H. Breakout: uzavřený průraz 20svíčkového pásma s objemem ≥ 1,2×. Vstup na další M15 open, SL 1,2× ATR, TP 1,8R, max. držení 32 svíček. Bez optimalizace parametrů. Jde o první screening, nikoli finální validaci.</p>
+ <div class="row"><b>Samostatné výsledky – 70 % train / 30 % test</b><button class="btn" id="runRegimeLab">Spustit režimovou laboratoř</button></div>
+ <div class="grid" style="margin-top:12px">
+  <div class="metric"><span class="muted tiny">TREND · train / test</span><strong id="labTrend">—</strong><span class="muted tiny" id="labTrendDetail">Čeká na historii</span></div>
+  <div class="metric"><span class="muted tiny">RANGE · train / test</span><strong id="labRange">—</strong><span class="muted tiny" id="labRangeDetail">Čeká na historii</span></div>
+  <div class="metric"><span class="muted tiny">BREAKOUT · train / test</span><strong id="labBreak">—</strong><span class="muted tiny" id="labBreakDetail">Čeká na historii</span></div>
+ </div>
+ <p class="muted tiny" id="labNote">Nejdříve načti historii v následující backtestové sekci. Historický funding není v dostupných OHLCV datech, proto není zahrnut; poplatky a skluz se přebírají z nastavení backtestu. 3M/1M zatím nejsou součástí historické laboratoře.</p>
+</section>
+<div class="section">PRO 3.9 · WALK-FORWARD VALIDATION</div>
+<section class="card">
+ <p class="muted tiny">Expanding-window kontrola stability bez ladění parametrů na testovacích datech. Signály používají stejná pevná pravidla režimové laboratoře; každé OOS okno je chronologicky pozdější než jeho trénink. Jde o opakované historické kontroly, nikoli o důkaz budoucí ziskovosti.</p>
+ <div class="row"><b>Rolling out-of-sample výsledky</b><button class="btn" id="runWalkForward">Spustit walk-forward</button></div>
+ <div class="grid" style="margin-top:12px">
+  <div class="metric"><span class="muted tiny">TREND · OOS souhrn</span><strong id="wfTrend">—</strong><span class="muted tiny" id="wfTrendDetail">Čeká na výpočet</span></div>
+  <div class="metric"><span class="muted tiny">RANGE · OOS souhrn</span><strong id="wfRange">—</strong><span class="muted tiny" id="wfRangeDetail">Čeká na výpočet</span></div>
+  <div class="metric"><span class="muted tiny">BREAKOUT · OOS souhrn</span><strong id="wfBreak">—</strong><span class="muted tiny" id="wfBreakDetail">Čeká na výpočet</span></div>
+ </div>
+ <div class="metric" style="margin-top:10px"><span class="muted tiny">Jednotlivá OOS okna</span><div id="wfFolds" class="tiny muted">Zatím bez výsledků</div></div>
+ <p class="muted tiny" id="wfNote">Nejdříve načti historii a spusť režimovou laboratoř. Pro smysluplnější výsledek načti co nejdelší dostupnou historii.</p>
+</section>
+<div class="section">BACKTEST PRO 3.9 – INTEGRITY + REŽIMOVÁ LABORATOŘ</div>
+<section class="card">
+ <p class="muted tiny">Upozornění PRO 3.4: 1M a odvozený 3M graf slouží zatím pro živé načasování. Backtest M15→M5 je pouze historická baseline a nesmí se zaměňovat za ověřený backtest 3M/1M variant. Vyvážený model: LONG i SHORT pouze při shodě uzavřeného trendu 4H + 1H. 1D je pouze širší kontext a obchod neblokuje. M15 průraz → M5 BOS → retest; 3M/1M slouží pro finální načasování. Parametry SL/TP se vybírají pouze na trénovací části; následně se jednou vyhodnotí na oddělené, chronologicky novější testovací části. Testovací data se nepoužívají k výběru parametrů. Při shodném SL/TP v jedné svíčce se konzervativně počítá SL.</p>
+ <div class="grid">
+ <div class="grid" style="margin:12px 0">
+  <div><label for="btDays">Historie pro backtest</label><select id="btDays"><option value="14">14 dní</option><option value="30">30 dní</option><option value="60">60 dní</option><option value="90" selected>90 dní</option><option value="180">180 dní</option></select></div>
+  <div><label>Stav historických dat</label><strong id="btHistoryStatus">Ještě nenačtena</strong></div>
+ </div>
+ <div class="row" style="margin:8px 0 12px"><button class="btn" id="loadHistory">Načíst historii M15 + M5 + 1H + 4H (+ 1D kontext)</button><span class="muted tiny" id="btHistoryCount">Backtest zatím nepoužívá rozšířenou historii.</span></div>
+  <div><label for="btFee">Poplatek za celý obchod (%)</label><input id="btFee" type="number" step="0.001" min="0" value="0"></div>
+  <div><label for="btSlip">Skluz za celý obchod (%)</label><input id="btSlip" type="number" step="0.001" min="0" value="0.02"></div>
+ </div>
+ <div class="row" style="margin-top:12px"><b>Výsledky simulace</b><button class="btn" id="runBacktest">Spustit backtest</button></div>
+ <div class="grid" style="margin-top:12px">
+  <div class="metric"><span class="muted tiny">Počet obchodů</span><strong id="btTrades">—</strong></div>
+  <div class="metric"><span class="muted tiny">Úspěšnost</span><strong id="btWin">—</strong></div>
+  <div class="metric"><span class="muted tiny">Expectancy</span><strong id="btExp">— R</strong></div>
+  <div class="metric"><span class="muted tiny">Profit factor</span><strong id="btPF">—</strong></div>
+  <div class="metric"><span class="muted tiny">Max. drawdown</span><strong id="btDD">— R</strong></div>
+  <div class="metric"><span class="muted tiny">Čistý výsledek</span><strong id="btNet">— R</strong></div>
+ </div>
+ <p class="muted tiny" id="btNote">Spusť test po načtení DATA ONLINE. Výsledek platí jen pro dostupný historický vzorek a zjednodušená pravidla.</p>
+<div class="section" style="margin-top:14px">VALIDACE PARAMETRŮ – VÝBĚR JEN NA TRÉNINKU</div>
+<div class="grid">
+ <div class="metric"><span class="muted tiny">Vybrané SL (ATR)</span><strong id="btChosenSL">—</strong></div>
+ <div class="metric"><span class="muted tiny">Vybrané TP (R)</span><strong id="btChosenTP">—</strong></div>
+ <div class="metric"><span class="muted tiny">TRAIN – počet obchodů / průměrné R na obchod</span><strong id="btTrainQuality">—</strong></div>
+ <div class="metric"><span class="muted tiny">TEST – počet obchodů / průměrné R na obchod</span><strong id="btTestQuality">—</strong></div>
+</div>
+<p class="muted tiny" id="btValidationNote">Výběr parametrů proběhne pouze na prvních 70 % historie. Posledních 30 % zůstane nedotčeným out-of-sample testem.</p>
+<div class="section" style="margin-top:14px">NEZÁVISLÁ VALIDACE LONG / SHORT</div>
+<div class="grid">
+ <div class="metric"><span class="muted tiny">LONG – trénink / čisté R</span><strong id="btLongTrain">—</strong></div>
+ <div class="metric"><span class="muted tiny">LONG – test / čisté R</span><strong id="btLongTest">—</strong></div>
+ <div class="metric"><span class="muted tiny">SHORT – trénink / čisté R</span><strong id="btShortTrain">—</strong></div>
+ <div class="metric"><span class="muted tiny">SHORT – test / čisté R</span><strong id="btShortTest">—</strong></div>
+</div>
+<p class="muted tiny" id="btSideValidation">LONG a SHORT se vyhodnocují odděleně. Testovací část se nepoužívá k výběru parametrů.</p>
+<div class="section" style="margin-top:14px">ROZDĚLENÍ A NEZÁVISLÁ KONTROLA</div>
+<div class="grid">
+ <div class="metric"><span class="muted tiny">LONG – počet / čisté R</span><strong id="btLong">—</strong></div>
+ <div class="metric"><span class="muted tiny">SHORT – počet / čisté R</span><strong id="btShort">—</strong></div>
+ <div class="metric"><span class="muted tiny">Trénovací část – čisté R</span><strong id="btTrain">—</strong></div>
+ <div class="metric"><span class="muted tiny">Testovací část – čisté R</span><strong id="btTest">—</strong></div>
+</div>
+<div class="row" style="margin-top:12px"><b>Jednotlivé simulované obchody</b><button class="btn" id="exportBacktest">Export CSV</button></div>
+<div id="btTradeList" class="muted tiny" style="overflow-x:auto;margin-top:8px">Spusť backtest pro zobrazení obchodů.</div>
+<p class="muted tiny">Výsledky jsou mechanickou aproximací a nejsou důkazem budoucí ziskovosti. Předběžné hodnocení vyžaduje alespoň 50 obchodů celkem, nejméně 20 v tréninku a 20 v testu; pro samostatné hodnocení směru alespoň 10 obchodů v každé části. Parametry se nevybírají podle testovací části.</p>
+
+</section>
+<div class="section">OBCHODNÍ DENÍK</div>
+<section class="card">
+ <div class="grid">
+  <div><label for="journalSide">Směr</label><select id="journalSide"><option value="LONG">LONG</option><option value="SHORT">SHORT</option></select></div>
+  <div><label for="journalEntry">Vstupní cena</label><input id="journalEntry" type="number" step="any" placeholder="Cena vstupu"></div>
+  <div><label for="journalExit">Výstupní cena</label><input id="journalExit" type="number" step="any" placeholder="Cena výstupu"></div>
+  <div><label for="journalStop">Původní stop-loss</label><input id="journalStop" type="number" step="any" placeholder="Cena SL"></div>
+  <div><label for="journalRisk">Plánované riziko (USDT)</label><input id="journalRisk" type="number" step="0.1" min="0.1" value="1.5"></div>
+ </div>
+ <div style="margin-top:8px"><label for="journalNote">Poznámka / důvod vstupu</label><input id="journalNote" type="text" placeholder="Např. M15 BOS + M5 retest"></div>
+ <div class="row" style="margin-top:12px"><b>Historie obchodů</b><button class="btn" id="addJournal">Přidat uzavřený obchod</button></div>
+ <div class="grid" style="margin-top:12px">
+  <div class="metric"><span class="muted tiny">Zapsané obchody</span><strong id="jCount">0</strong></div>
+  <div class="metric"><span class="muted tiny">Realizovaný výsledek</span><strong id="jNet">0.00 USDT</strong></div>
+ </div>
+ <div id="journalList" class="muted tiny" style="margin-top:10px">Zatím žádné záznamy.</div>
+ <p class="muted tiny">Deník se ukládá pouze v tomto prohlížeči na tomto zařízení. Vymazání dat prohlížeče může záznamy odstranit. Záznamy se neposílají na MEXC.</p>
+</section>
+<div class="warning">Nejsem finanční poradce. Signály jsou pouze technické vyhodnocení veřejných dat, nikoli pokyn k obchodu. BOS se potvrzuje pouze close uzavřené svíčky; retest musí následovat až po BOS. Před vstupem vždy ručně ověř cenu, spread, poplatky a likviditu. PRO 3.9 kalkulačka používá procento účtu a nákladový odhad; ověř sazby a specifikaci kontraktu na MEXC. Dashboard je read-only a neodesílá příkazy na burzu.</div>
+<div class="footer">BTC Trading PRO 3.9 · svíčkové formace · MTF validace 4H + 1H, vstup 15M → 5M · read-only</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let selected='15M';
+const intervals={'1M':'Min1','5M':'Min5','15M':'Min15','1H':'Min60','4H':'Hour4','1D':'Day1'};
+const seconds={'1M':60,'3M':180,'5M':300,'15M':900,'1H':3600,'4H':14400,'1D':86400};
+const worker='https://mexc-btc-bridge.krolopmartin.workers.dev';
+let market={};
+function fmt(n){return Number(n).toLocaleString('en-US',{maximumFractionDigits:2});}
+function normalize(k,tf){
+ const now=Date.now()/1000;
+ return k.data.time.map((tm,i)=>({time:Number(tm),o:+k.data.open[i],h:+k.data.high[i],l:+k.data.low[i],c:+k.data.close[i],v:Number(k.data.vol?.[i]??k.data.volume?.[i]??NaN)}))
+  .filter(x=>Number.isFinite(x.time)&&Number.isFinite(x.o)&&Number.isFinite(x.h)&&Number.isFinite(x.l)&&Number.isFinite(x.c)&&x.h>=x.l&&x.time+seconds[tf]<=now)
+  .sort((a,b)=>a.time-b.time)
+  .filter((x,i,arr)=>i===0||x.time!==arr[i-1].time)
+  .slice(-180);
+}
+function aggregate3m(rows){
+ const groups=new Map();
+ for(const x of rows){
+  const bucket=Math.floor(x.time/180)*180;
+  if(!groups.has(bucket))groups.set(bucket,{time:bucket,o:x.o,h:x.h,l:x.l,c:x.c,v:Number.isFinite(x.v)?x.v:0,count:0,lastTime:x.time});
+  const g=groups.get(bucket);g.h=Math.max(g.h,x.h);g.l=Math.min(g.l,x.l);g.c=x.c;g.v+=Number.isFinite(x.v)?x.v:0;g.count++;g.lastTime=x.time;
+ }
+ const now=Date.now()/1000;
+ return [...groups.values()].filter(g=>g.count===3&&g.time+180<=now).sort((a,b)=>a.time-b.time).slice(-180);
+}
+function microBreak(rows,direction){
+ if(!rows||rows.length<12)return false;
+ const sw=swings(rows.slice(0,-1));
+ const level=direction==='long'?sw.highs.at(-1):sw.lows.at(-1);
+ if(!level)return false;
+ const last=rows.at(-1);
+ return direction==='long'?last.c>level.price:last.c<level.price;
+}
+function microStatus(direction){
+ const m3=microBreak(market['3M'],direction);
+ const m1=microBreak(market['1M'],direction);
+ return {m3,m1,ok:m3&&m1};
+}
+function swings(rows){
+ const highs=[],lows=[];
+ for(let i=2;i<rows.length-2;i++){
+  const win=rows.slice(i-2,i+3), h=Math.max(...win.map(x=>x.h)), l=Math.min(...win.map(x=>x.l));
+  if(rows[i].h===h && win.filter(x=>x.h===h).length===1)highs.push({price:rows[i].h,time:rows[i].time,index:i});
+  if(rows[i].l===l && win.filter(x=>x.l===l).length===1)lows.push({price:rows[i].l,time:rows[i].time,index:i});
+ }
+ return {highs,lows};
+}
+function bias(rows){
+ if(!rows||rows.length<30)return 'NEDOSTATEK DAT';
+ const sw=swings(rows), hs=sw.highs.slice(-2), ls=sw.lows.slice(-2);
+ if(hs.length<2||ls.length<2)return 'NEUTRÁLNÍ';
+ const higherHigh=hs[1].price>hs[0].price, higherLow=ls[1].price>ls[0].price;
+ const lowerHigh=hs[1].price<hs[0].price, lowerLow=ls[1].price<ls[0].price;
+ if(higherHigh&&higherLow)return 'BULLISH';
+ if(lowerHigh&&lowerLow)return 'BEARISH';
+ return 'RANGE';
+}
+function dataFresh(rows,tf){
+ if(!rows||rows.length<30)return false;
+ const age=Date.now()/1000-(rows.at(-1).time+seconds[tf]);
+ return age>=-5 && age<=seconds[tf]*2.5;
+}
+function ema(values,period){
+ if(values.length<period)return NaN;
+ const k=2/(period+1);let out=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+ for(let i=period;i<values.length;i++)out=values[i]*k+out*(1-k);
+ return out;
+}
+function rsi(rows,period=14){
+ if(rows.length<period+1)return NaN;
+ let gain=0,loss=0;
+ for(let i=rows.length-period;i<rows.length;i++){
+  const d=rows[i].c-rows[i-1].c;
+  if(d>0)gain+=d;else loss-=d;
+ }
+ if(loss===0)return gain===0?50:100;
+ const rs=(gain/period)/(loss/period);
+ return 100-(100/(1+rs));
+}
+function atr(rows,period=14){
+ if(rows.length<period+1)return NaN;
+ const tr=[];
+ for(let i=1;i<rows.length;i++)tr.push(Math.max(rows[i].h-rows[i].l,Math.abs(rows[i].h-rows[i-1].c),Math.abs(rows[i].l-rows[i-1].c)));
+ return tr.slice(-period).reduce((a,b)=>a+b,0)/period;
+}
+function adx(rows,period=14){
+ if(rows.length<period*2+1)return NaN;
+ const tr=[],pdm=[],mdm=[];
+ for(let i=1;i<rows.length;i++){
+  const up=rows[i].h-rows[i-1].h,down=rows[i-1].l-rows[i].l;
+  pdm.push(up>down&&up>0?up:0);mdm.push(down>up&&down>0?down:0);
+  tr.push(Math.max(rows[i].h-rows[i].l,Math.abs(rows[i].h-rows[i-1].c),Math.abs(rows[i].l-rows[i-1].c)));
+ }
+ const dx=[];
+ for(let i=period-1;i<tr.length;i++){
+  const sumTR=tr.slice(i-period+1,i+1).reduce((a,b)=>a+b,0);
+  if(!sumTR)continue;
+  const plus=100*pdm.slice(i-period+1,i+1).reduce((a,b)=>a+b,0)/sumTR;
+  const minus=100*mdm.slice(i-period+1,i+1).reduce((a,b)=>a+b,0)/sumTR;
+  dx.push(100*Math.abs(plus-minus)/Math.max(plus+minus,1e-9));
+ }
+ return dx.length>=period?dx.slice(-period).reduce((a,b)=>a+b,0)/period:NaN;
+}
+function volumeRatio(rows){
+ const vals=rows.slice(-41,-1).map(x=>x.v);
+ const recent=rows.at(-1)?.v;
+ if(!Number.isFinite(recent)||vals.length<20||vals.some(x=>!Number.isFinite(x)))return NaN;
+ const avg=vals.reduce((a,b)=>a+b,0)/vals.length;
+ return avg>0?recent/avg:NaN;
+}
+function rollingVwap(rows,lookback=96){
+ const data=rows.slice(-lookback);
+ let pv=0,vol=0;
+ for(const x of data){
+  if(!Number.isFinite(x.v)||x.v<=0)continue;
+  const typical=(x.h+x.l+x.c)/3;
+  pv+=typical*x.v;vol+=x.v;
+ }
+ return vol>0?pv/vol:NaN;
+}
+function detectSweep(rows,lookback=20){
+ if(rows.length<lookback+2)return {text:'NEDOSTATEK DAT',type:'none'};
+ const last=rows.at(-1),prior=rows.slice(-(lookback+1),-1);
+ const prevLow=Math.min(...prior.map(x=>x.l)),prevHigh=Math.max(...prior.map(x=>x.h));
+ if(last.l<prevLow&&last.c>prevLow)return {text:'SWEEP LOW',type:'bull',level:prevLow};
+ if(last.h>prevHigh&&last.c<prevHigh)return {text:'SWEEP HIGH',type:'bear',level:prevHigh};
+ return {text:'BEZ SWEEPU',type:'none',low:prevLow,high:prevHigh};
+}
+function fibZone(rows){
+ const sw=swings(rows), hi=sw.highs.at(-1),lo=sw.lows.at(-1);
+ if(!hi||!lo)return null;
+ const latest=rows.at(-1);
+ // Use the most recent completed swing leg, requiring chronological order.
+ let a,b;
+ if(lo.index<hi.index){a=lo.price;b=hi.price;}
+ else {a=hi.price;b=lo.price;}
+ const range=Math.abs(b-a);
+ if(!range)return null;
+ const z1=Math.min(a,b)+range*0.382, z2=Math.min(a,b)+range*0.5, z3=Math.min(a,b)+range*0.618;
+ return {low:Math.min(z2,z3),high:Math.max(z2,z3),price:latest.c,rangeLow:Math.min(a,b),rangeHigh:Math.max(a,b)};
+}
+function nearestSR(rows,price){
+ const sw=swings(rows),levels=[...sw.highs.slice(-5).map(x=>({p:x.price,t:'R'})),...sw.lows.slice(-5).map(x=>({p:x.price,t:'S'}))];
+ if(!levels.length)return null;
+ levels.sort((a,b)=>Math.abs(a.p-price)-Math.abs(b.p-price));
+ return levels[0];
+}
+function setupScore(direction,ctx){
+ let score=0,parts=[];
+ const aligned=direction==='long'?(ctx.b4==='BULLISH'&&ctx.bh==='BULLISH'):(ctx.b4==='BEARISH'&&ctx.bh==='BEARISH');
+ if(aligned){score+=25;parts.push('4H+1H souhlas +25');}
+ const dailySupports=direction==='long'?ctx.b1==='BULLISH':ctx.b1==='BEARISH';
+ if(dailySupports){score+=5;parts.push('1D kontext podporuje +5');}
+ else if(ctx.b1!=='NEDOSTATEK DAT'){parts.push('1D kontext je proti – bez blokace');}
+ const h1=direction==='long'?ctx.bh==='BULLISH':ctx.bh==='BEARISH';
+ if(h1){score+=10;parts.push('1H struktura +10');}
+ const emaOk=direction==='long'?ctx.emaState==='BULLISH STACK':ctx.emaState==='BEARISH STACK';
+ if(emaOk){score+=10;parts.push('EMA stack +10');}
+ const vwapOk=direction==='long'?ctx.last15.c>ctx.vwap:ctx.last15.c<ctx.vwap;
+ if(Number.isFinite(ctx.vwap)&&vwapOk){score+=10;parts.push('VWAP +10');}
+ const rsiOk=direction==='long'?(ctx.r15>=50&&ctx.r15<=68):(ctx.r15<=50&&ctx.r15>=32);
+ if(Number.isFinite(ctx.r15)&&rsiOk){score+=5;parts.push('RSI +5');}
+ if(Number.isFinite(ctx.adx)&&ctx.adx>=20){score+=10;parts.push('ADX +10');}
+ if(Number.isFinite(ctx.vol)&&ctx.vol>=1.2){score+=10;parts.push('objem +10');}
+ if((direction==='long'&&ctx.sweep.type==='bull')||(direction==='short'&&ctx.sweep.type==='bear')){score+=10;parts.push('sweep +10');}
+ const signal=direction==='long'?ctx.longState:ctx.shortState;
+ if(signal&&signal.startsWith('POTVRZENO')){score+=10;parts.push('BOS + retest +10');}
+ return {score,parts};
+}
+
+function candleShape(c){
+ const range=Math.max(1e-12,c.h-c.l),body=Math.abs(c.c-c.o),upper=c.h-Math.max(c.o,c.c),lower=Math.min(c.o,c.c)-c.l;
+ return {range,body,upper,lower,bodyPct:body/range,upperPct:upper/range,lowerPct:lower/range,bull:c.c>c.o,bear:c.c<c.o};
+}
+function detectCandlePatterns(rows){
+ if(!rows||rows.length<4)return {name:'NEDOSTATEK DAT',bias:'NEUTRÁLNÍ',detail:'Potřebujeme alespoň 4 uzavřené svíčky.',rule:'Bez obchodu.'};
+ const n=rows.length,c=rows[n-1],p=rows[n-2],pp=rows[n-3],a=candleShape(c),b=candleShape(p),pa=candleShape(pp);
+ const nearLow=Math.min(...rows.slice(-20,-1).map(x=>x.l)),nearHigh=Math.max(...rows.slice(-20,-1).map(x=>x.h));
+ let found=[];
+ if(a.bull&&b.bear&&c.o<=p.c&&c.c>=p.o&&a.body>b.body*.9)found.push(['BULLISH ENGULFING','BULLISH','Tělo poslední zelené svíčky překrylo tělo předchozí červené.','Pouze u podpory / po sweepu minima; čekat na 5M higher high nebo bullish BOS. SL pod minimem formace.']);
+ if(a.bear&&b.bull&&c.o>=p.c&&c.c<=p.o&&a.body>b.body*.9)found.push(['BEARISH ENGULFING','BEARISH','Tělo poslední červené svíčky překrylo tělo předchozí zelené.','Pouze u rezistence / po sweepu maxima; čekat na 5M lower low nebo bearish BOS. SL nad maximem formace.']);
+ if(a.bodyPct<=.32&&a.lower>=a.body*2&&a.upper<=Math.max(a.body*.8,a.range*.12)&&c.c>c.o)found.push(['HAMMER','BULLISH','Dlouhý spodní knot a malé tělo; možné odmítnutí nižších cen.','Má význam hlavně po poklesu a u podpory. Vyžadovat 5M bullish potvrzení; SL pod knotem.']);
+ if(a.bodyPct<=.32&&a.upper>=a.body*2&&a.lower<=Math.max(a.body*.8,a.range*.12)&&c.c<c.o)found.push(['SHOOTING STAR','BEARISH','Dlouhý horní knot a malé tělo; možné odmítnutí vyšších cen.','Má význam hlavně po růstu a u rezistence. Vyžadovat 5M bearish potvrzení; SL nad knotem.']);
+ if(a.bodyPct<=.10)found.push(['DOJI','NEUTRÁLNÍ','Otevření a zavření jsou blízko; nerozhodnost trhu.','Doji samo neurčuje směr. Čekat na průraz jeho high/low a potvrzení 5M; neobchodovat uvnitř rozpětí.']);
+ if(pa.bear&&b.bodyPct>.45&&b.bear&&a.bull&&a.bodyPct>.45&&c.c>(pp.o+pp.c)/2)found.push(['MORNING STAR – kandidát','BULLISH','Třísvíčkový možný obrat po poklesu.','Vyžadovat vznik u podpory a 5M bullish BOS; SL pod strukturálním minimem.']);
+ if(pa.bull&&b.bodyPct>.45&&b.bull&&a.bear&&a.bodyPct>.45&&c.c<(pp.o+pp.c)/2)found.push(['EVENING STAR – kandidát','BEARISH','Třísvíčkový možný obrat po růstu.','Vyžadovat vznik u rezistence a 5M bearish BOS; SL nad strukturálním maximem.']);
+ if(!found.length)return {name:'BEZ JASNÉ FORMACe',bias:'NEUTRÁLNÍ',detail:'Poslední uzavřená 15M svíčka nesplňuje definici sledovaných formací.',rule:'Nevstupovat pouze podle svíčkového tvaru. Pokračovat podle struktury a režimu.'};
+ const f=found[0],atLow=c.l<=nearLow+(nearHigh-nearLow)*.18,atHigh=c.h>=nearHigh-(nearHigh-nearLow)*.18;
+ return {name:f[0],bias:f[1],detail:f[2],rule:f[3],location:f[1]==='BULLISH'?(atLow?'U spodní části nedávného rozpětí':'MIMO jasnou spodní oblast'):f[1]==='BEARISH'?(atHigh?'U horní části nedávného rozpětí':'MIMO jasnou horní oblast'):'POTŘEBUJE PRŮRAZ ROZPĚTÍ'};
+}
+function renderCandlePlaybook(){
+ const p=detectCandlePatterns(market['15M']),m5=market['5M'],last=m5.at(-1),prev=m5.at(-2);
+ let confirm='ČEKÁ';
+ if(last&&prev&&p.bias==='BULLISH'&&last.c>prev.h)confirm='BULLISH 5M CLOSE';
+ if(last&&prev&&p.bias==='BEARISH'&&last.c<prev.l)confirm='BEARISH 5M CLOSE';
+ const regime=$('regimeState')?.textContent||'NEJASNÝ';
+ const regimeOk=p.bias==='BULLISH'?regime.includes('TREND')||regime.includes('RANGE'):p.bias==='BEARISH'?regime.includes('TREND')||regime.includes('RANGE'):false;
+ $('candlePattern').textContent=p.name;$('candleMeaning').textContent=p.bias;$('candleConfirm').textContent=confirm;$('candleContext').textContent=p.location||'—';
+ $('candleRule').textContent=p.detail+' Kontext režimu: '+regime+'. Shoda režimu: '+(regimeOk?'možná':'nepotvrzena')+'.';
+ $('candlePlaybook').innerHTML='<b>Pravidlo:</b> '+p.rule+'<br><b>Vstupní filtr:</b> formace na 15M + vhodná oblast + 5M close potvrzení + soulad s režimem. <b>Stop-loss:</b> za extrémem formace / strukturou, nikoli pevný počet bodů. <b>Zakázáno:</b> vstupovat jen proto, že se objevil název formace.';
+}
+
+function renderQuality(){
+ const h1=market['1H'],m15=market['15M'];
+ const e20=ema(h1.map(x=>x.c),20),e50=ema(h1.map(x=>x.c),50),e100=ema(h1.map(x=>x.c),100);
+ const r1=rsi(h1),r15=rsi(m15),a15=adx(m15),at15=atr(m15),vr=volumeRatio(m15);
+ $('ema1h').textContent=Number.isFinite(e20)&&Number.isFinite(e50)?`${fmt(e20)} / ${fmt(e50)}`:'NEDOSTATEK DAT';
+ $('rsi1h').textContent=Number.isFinite(r1)?r1.toFixed(1):'—';
+ $('rsi15').textContent=Number.isFinite(r15)?r15.toFixed(1):'—';
+ $('adx15').textContent=Number.isFinite(a15)?a15.toFixed(1):'—';
+ $('atr15').textContent=Number.isFinite(at15)?`${fmt(at15)} (${(at15/m15.at(-1).c*100).toFixed(2)}%)`:'—';
+ $('vol15').textContent=Number.isFinite(vr)?`${vr.toFixed(2)}×`:'NEDOSTUPNÝ';
+ const emaState=Number.isFinite(e100)?(h1.at(-1).c>e20&&e20>e50&&e50>e100?'BULLISH STACK':h1.at(-1).c<e20&&e20<e50&&e50<e100?'BEARISH STACK':'SMÍŠENÉ'): 'EMA100: NEDOSTATEK DAT';
+ let notes=[`EMA 1H: ${emaState}`,`RSI 15M: ${Number.isFinite(r15)?(r15>70?'překoupeno':r15<30?'přeprodáno':'bez extrému'):'nedostatek dat'}`,`ADX 15M: ${Number.isFinite(a15)?(a15>=25?'trend má sílu':a15<18?'slabý trend / chop':'střední síla'):'nedostatek dat'}`,`Objem: ${Number.isFinite(vr)?(vr>=1.2?'nadprůměrný': 'bez výrazného nárůstu'):'není dostupný'}`];
+ $('qualityNote').textContent=notes.join(' · ')+'. Indikátory jsou filtry konfluence, ne garance výsledku ani samostatný signál.';
+ const vwap=rollingVwap(m15),sweep=detectSweep(m15),fib=fibZone(h1),sr=nearestSR(h1,h1.at(-1).c);
+ $('vwap15').textContent=Number.isFinite(vwap)?fmt(vwap):'NEDOSTUPNÝ';
+ $('sweep15').textContent=sweep.text+(sweep.level?' · '+fmt(sweep.level):'');
+ $('fib1h').textContent=fib?`${fmt(fib.low)}–${fmt(fib.high)}`:'NEDOSTATEK DAT';
+ $('sr1h').textContent=sr?`${sr.t} ${fmt(sr.p)}`:'NEDOSTATEK DAT';
+ $('marketContext').textContent=`Cena ${h1.at(-1).c>=vwap?'nad':'pod'} VWAP (24h rolling), poslední M15: ${sweep.text.toLowerCase()}. Fibonacci je orientační pásmo posledního potvrzeného 1H swingu; S/R je nejbližší potvrzený swing.`;
+ return {e20,e50,e100,r1,r15,a15,at15,vr,vwap,sweep,fib,sr,emaState};
+}
+function setBias(id,value){$(id).textContent=value;$(id).style.color=value==='BULLISH'?'#24d69a':value==='BEARISH'?'#ff6677':'#f5b84b';}
+function evaluateSide(direction,m15,m5,allowed){
+ if(!allowed)return {state:'BLOKOVÁNO',detail:'Trend 4H a 1H nejsou ve shodě. Denní graf je pouze kontext.'};
+ if(m15.length<30||m5.length<30)return {state:'ČEKÁ',detail:'Nedostatek uzavřených svíček.'};
+ const sw15=swings(m15);
+ const candidates=[];
+ for(let i=Math.max(1,m15.length-12);i<m15.length;i++){
+  const level=direction==='long'
+   ? sw15.highs.filter(x=>x.index<i-1).at(-1)
+   : sw15.lows.filter(x=>x.index<i-1).at(-1);
+  if(!level)continue;
+  const prev=m15[i-1],cur=m15[i];
+  const crossed=direction==='long'?(prev.c<=level.price&&cur.c>level.price):(prev.c>=level.price&&cur.c<level.price);
+  if(crossed)candidates.push({candle:cur,level});
+ }
+ if(!candidates.length){
+  const level=direction==='long'?sw15.highs.at(-1):sw15.lows.at(-1);
+  return {state:'ČEKÁ',detail:level?`Čeká na M15 close ${direction==='long'?'nad':'pod'} swing úrovní ${fmt(level.price)}.`:'Není potvrzený M15 swing level.'};
+ }
+ const candidate=candidates.at(-1), closeTime=candidate.candle.time+seconds['15M'];
+ const after=m5.filter(x=>x.time>=closeTime);
+ if(after.length<5)return {state:'M15 PRŮRAZ',detail:'M15 průraz zachycen. Čekám na následné M5 svíčky.'};
+ const before=m5.filter(x=>x.time<closeTime), sw5=swings(before);
+ const m5level=direction==='long'?sw5.highs.at(-1):sw5.lows.at(-1);
+ if(!m5level)return {state:'M15 PRŮRAZ',detail:'M15 průraz zachycen, ale chybí předchozí potvrzený M5 swing pro BOS.'};
+ let bosIndex=-1;
+ for(let i=0;i<after.length;i++){
+  if(direction==='long'?after[i].c>m5level.price:after[i].c<m5level.price){bosIndex=i;break;}
+ }
+ if(bosIndex<0)return {state:'M15 PRŮRAZ',detail:`M5 BOS zatím nepotvrzen. Sleduji close úroveň ${fmt(m5level.price)}.`};
+ const later=after.slice(bosIndex+1),tol=Math.max(m5level.price*0.0005,1);
+ const retest=later.find(x=>direction==='long'?(x.l<=m5level.price+tol&&x.c>m5level.price):(x.h>=m5level.price-tol&&x.c<m5level.price));
+ if(!retest)return {state:'M5 BOS POTVRZEN',detail:`M5 close potvrdil BOS. Čekám na následný retest ${fmt(m5level.price)} a jeho udržení.`};
+ const last=m5.at(-1),retestIndex=m5.indexOf(retest);
+ if(m5.length-1-retestIndex>6)return {state:'ČEKÁ',detail:'Retest je příliš starý; čekám na nový M15 průraz.'};
+ const invalid=direction==='long'?last.c<m5level.price-tol:last.c>m5level.price+tol;
+ if(invalid)return {state:'ČEKÁ',detail:'Cena po retestu úroveň neudržela. Setup je neplatný.'};
+ return {state:'POTVRZENO – RUČNÍ KONTROLA',detail:`M15 průraz + M5 BOS + čerstvý retest drží u ${fmt(m5level.price)}. Vstup a SL ověř ručně.`};
+}
+function classifyRegime(b4,bh,adx4,adx15,rows15){
+ if(!rows15||rows15.length<40||!Number.isFinite(adx4)||!Number.isFinite(adx15))return {name:'NEJASNÝ / DATA',reason:'Nedostatek dat pro spolehlivé určení režimu.'};
+ const recent=rows15.slice(-20),prior=rows15.slice(-40,-20);
+ const hi=Math.max(...prior.map(x=>x.h)),lo=Math.min(...prior.map(x=>x.l));
+ const last=recent.at(-1),rangePct=(hi-lo)/Math.max(last.c,1)*100;
+ const aligned=(b4==='BULLISH'&&bh==='BULLISH')||(b4==='BEARISH'&&bh==='BEARISH');
+ const conflict=(b4==='BULLISH'&&bh==='BEARISH')||(b4==='BEARISH'&&bh==='BULLISH');
+ const breakoutUp=last.c>hi,breakoutDown=last.c<lo;
+ if(breakoutUp||breakoutDown)return {name:'BREAKOUT KANDIDÁT',reason:'Uzavřená 15M svíčka je mimo předchozí 20svíčkové rozpětí. Vyžadovat retest a potvrzení objemem.',direction:breakoutUp?'LONG':'SHORT'};
+ if(aligned&&adx4>=18&&adx15>=18)return {name:'TREND',reason:'4H a 1H struktura souhlasí a ADX podporuje trend.'};
+ if(!conflict&&adx4<22&&adx15<22&&rangePct>0.08)return {name:'RANGE KANDIDÁT',reason:'ADX je nízký a trh se drží uvnitř nedávného rozpětí. Obchodovat jen okraje.'};
+ return {name:'NEJASNÝ / NO TRADE',reason:'Režimy se překrývají nebo nejsou dostatečně potvrzené. Vyčkat.'};
+}
+function evaluateRange(rows,direction){
+ if(rows.length<45)return {state:'ČEKÁ',detail:'Nedostatek 15M historie.'};
+ const w=rows.slice(-21,-1),last=rows.at(-1),hi=Math.max(...w.map(x=>x.h)),lo=Math.min(...w.map(x=>x.l)),width=hi-lo;
+ if(width<=0)return {state:'ČEKÁ',detail:'Rozpětí není validní.'};
+ const edge=direction==='long'?last.l<=lo+width*.15&&last.c>last.o&&last.c>lo:last.h>=hi-width*.15&&last.c<last.o&&last.c<hi;
+ return edge?{state:'RANGE SETUP – ČEKÁ NA 5M',detail:'Cena odmítla okraj 20svíčkového pásma. Vyžaduje 5M potvrzení; nevstupovat uprostřed range.'}:{state:'ČEKÁ',detail:'Cena není na potvrzeném okraji pásma s odmítnutím.'};
+}
+function evaluateBreakout(rows,direction,volRatio){
+ if(rows.length<30)return {state:'ČEKÁ',detail:'Nedostatek 15M historie.'};
+ const prior=rows.slice(-21,-1),last=rows.at(-1),hi=Math.max(...prior.map(x=>x.h)),lo=Math.min(...prior.map(x=>x.l));
+ const broke=direction==='long'?last.c>hi:last.c<lo;
+ if(!broke)return {state:'ČEKÁ',detail:'Není uzavřený 15M close mimo předchozí 20svíčkové rozpětí.'};
+ if(!Number.isFinite(volRatio)||volRatio<1.2)return {state:'PRŮRAZ BEZ OBJEMU',detail:'Průraz je uzavřený, ale objem nedosahuje 1,2× průměru. Bez potvrzení.'};
+ return {state:'PRŮRAZ – ČEKÁ NA RETEST',detail:'Uzavřený 15M průraz s objemem. Vstup až po retestu úrovně a 5M potvrzení.'};
+}
+function renderPro35(b1,b4,bh,quality){
+ const h4=market['4H'],m15=market['15M'];
+ const a4=adx(h4,14),reg=classifyRegime(b4,bh,a4,quality.a15,m15);
+ $('regimeState').textContent=reg.name;$('regimeReason').textContent=reg.reason;
+ $('dataQuality').textContent=['1M','3M','5M','15M','1H','4H'].every(tf=>dataFresh(market[tf],tf))?'VŠECHNA OK':'KONTROLA';
+ const trendOk=(b4==='BULLISH'&&bh==='BULLISH')||(b4==='BEARISH'&&bh==='BEARISH');
+ $('trendEngine').textContent=trendOk?'AKTIVNÍ':'BLOKOVÁNO';
+ $('rangeEngine').textContent=reg.name.startsWith('RANGE')?'KANDIDÁT':'ČEKÁ';
+ $('breakoutEngine').textContent=reg.name.startsWith('BREAKOUT')?'KANDIDÁT':'ČEKÁ';
+ $('activeEngine').textContent=reg.name;
+ const tl=b4==='BULLISH'&&bh==='BULLISH'?evaluateSide('long',m15,market['5M'],true):{state:'BLOKOVÁNO',detail:'LONG trend vyžaduje shodu BULLISH 4H + 1H.'};
+ const ts=b4==='BEARISH'&&bh==='BEARISH'?evaluateSide('short',m15,market['5M'],true):{state:'BLOKOVÁNO',detail:'SHORT trend vyžaduje shodu BEARISH 4H + 1H.'};
+ $('trendLongState').textContent=tl.state;$('trendLongDetail').textContent=tl.detail;
+ $('trendShortState').textContent=ts.state;$('trendShortDetail').textContent=ts.detail;
+ const rgLong=evaluateRange(m15,'long'),rgShort=evaluateRange(m15,'short');
+ const rg=rgLong.state.startsWith('RANGE')?rgLong:rgShort.state.startsWith('RANGE')?rgShort:{state:'ČEKÁ',detail:rgLong.detail+' '+rgShort.detail};
+ $('rangeState').textContent=rg.state;$('rangeDetail').textContent=rg.detail;
+ const bl=evaluateBreakout(m15,'long',quality.vr),bs=evaluateBreakout(m15,'short',quality.vr);
+ $('breakLongState').textContent=bl.state;$('breakLongDetail').textContent=bl.detail;
+ $('breakShortState'
